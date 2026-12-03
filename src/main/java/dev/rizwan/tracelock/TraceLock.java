@@ -25,10 +25,25 @@ public final class TraceLock {
         }
         try { run(Path.of(args[0])); }
         catch (Exception ex) {
-            System.err.println("TraceLock error: " + ex.getMessage());
+            System.err.println("TraceLock error: " + terminalText(ex.getMessage()));
             System.exit(2);
         }
     }
+    static String terminalText(String text) {
+        if (text == null) return "Unknown error";
+        StringBuilder visible = new StringBuilder();
+        text.codePoints().forEach(codePoint -> {
+            if (Character.isISOControl(codePoint) || Character.getType(codePoint) == Character.FORMAT
+                    || Character.getType(codePoint) == Character.LINE_SEPARATOR
+                    || Character.getType(codePoint) == Character.PARAGRAPH_SEPARATOR) {
+                visible.append(String.format("<U+%04X>", codePoint));
+            } else {
+                visible.appendCodePoint(codePoint);
+            }
+        });
+        return visible.toString();
+    }
+
     public static void run(Path csvPath) throws Exception {
         List<SecurityEvent> events = CsvEventReader.read(csvPath);
         List<DetectionRule> rules = List.of(
@@ -54,11 +69,11 @@ public final class TraceLock {
                 Finding f = findings.get(i);
                 System.out.printf("%d. [%s] %s%n", i+1, f.severity(), f.title());
                 System.out.printf("   Rule      : %s%n", f.ruleId());
-                System.out.printf("   Account   : %s%n", f.username());
-                System.out.printf("   Source IP : %s%n", f.sourceIp());
+                System.out.printf("   Account   : %s%n", terminalText(f.username()));
+                System.out.printf("   Source IP : %s%n", terminalText(f.sourceIp()));
                 System.out.printf("   Window    : %s — %s%n", f.firstSeen(), f.lastSeen());
-                System.out.printf("   Why       : %s%n", f.explanation());
-                System.out.printf("   Evidence  : %s%n%n", String.join(", ", f.evidenceEventIds()));
+                System.out.printf("   Why       : %s%n", terminalText(f.explanation()));
+                System.out.printf("   Evidence  : %s%n%n", terminalText(String.join(", ", f.evidenceEventIds())));
             }
         }
         System.out.println("Audit journal: " + journal.entries().size() + " entries; hash-chain valid = " + journal.verify());
