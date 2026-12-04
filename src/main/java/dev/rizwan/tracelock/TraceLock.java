@@ -1,6 +1,7 @@
 package dev.rizwan.tracelock;
 
 import dev.rizwan.tracelock.audit.HashChainJournal;
+import dev.rizwan.tracelock.audit.JournalFile;
 import dev.rizwan.tracelock.detect.DetectionRule;
 import dev.rizwan.tracelock.detect.FailureThenSuccessRule;
 import dev.rizwan.tracelock.detect.PasswordSprayRule;
@@ -17,13 +18,27 @@ import java.util.List;
 public final class TraceLock {
     private TraceLock() { }
     public static void main(String[] args) {
-        if (args.length != 1 || args[0].equals("--help")) {
+        if (args.length == 0 || (args.length == 1 && args[0].equals("--help"))) {
             System.out.println("TraceLock — explainable authentication-event triage");
-            System.out.println("Usage: java -jar target/tracelock-1.0.0.jar <events.csv>");
-            System.out.println("CSV: timestamp,event_id,username,source_ip,type,success,detail");
+            System.out.println("Usage: <events.csv> [--journal NEW_FILE]");
+            System.out.println("       verify-journal FILE [--expect-head SHA256]");
             return;
         }
-        try { run(Path.of(args[0])); }
+        try {
+            if (args[0].equals("verify-journal")) {
+                if (args.length != 2 && !(args.length == 4 && args[2].equals("--expect-head"))) {
+                    throw new IllegalArgumentException("Use verify-journal FILE [--expect-head SHA256]");
+                }
+                var result = JournalFile.verify(Path.of(args[1]), args.length == 4 ? args[3] : null);
+                System.out.println("Verified entries=" + result.entries() + " head=" + result.head());
+            } else if (args.length == 1) {
+                run(Path.of(args[0]));
+            } else if (args.length == 3 && args[1].equals("--journal")) {
+                run(Path.of(args[0]), Path.of(args[2]));
+            } else {
+                throw new IllegalArgumentException("Use --help for command syntax");
+            }
+        }
         catch (Exception ex) {
             System.err.println("TraceLock error: " + terminalText(ex.getMessage()));
             System.exit(2);
@@ -45,7 +60,12 @@ public final class TraceLock {
     }
 
     public static void run(Path csvPath) throws Exception {
-        List<SecurityEvent> events = CsvEventReader.read(csvPath);
+        run(csvPath, null);
+    }
+
+    public static void run(Path csvPath, Path destination) throws Exception {
+        List<SecurityEvent> events = new ArrayList<>();
+        String sourceHash = CsvEventReader.read(csvPath, events::add);
         List<DetectionRule> rules = List.of(
                 new PasswordSprayRule(4, Duration.ofMinutes(10)),
                 new FailureThenSuccessRule(3, Duration.ofMinutes(15)));
@@ -54,11 +74,15 @@ public final class TraceLock {
         findings.sort(Comparator.comparing(Finding::severity).reversed().thenComparing(Finding::firstSeen));
 
         HashChainJournal journal = new HashChainJournal();
-        journal.append("ANALYSIS_START|events=" + events.size());
+        journal.append("ANALYSIS_START|events=" + events.size() + "|source_sha256=" + sourceHash);
         for (Finding f : findings) journal.append("FINDING|" + f.ruleId() + "|" + f.severity()
                 + "|" + f.username() + "|" + f.sourceIp() + "|evidence=" + String.join(";", f.evidenceEventIds()));
         journal.append("ANALYSIS_END|findings=" + findings.size());
 
+        if (destination != null) {
+            var saved = JournalFile.write(destination, journal);
+            System.out.println("Saved journal head=" + saved.head() + " entries=" + saved.entries());
+        }
         System.out.println("=== TraceLock Investigation Report ===");
         System.out.println("Events loaded : " + events.size());
         System.out.println("Findings      : " + findings.size() + "\n");

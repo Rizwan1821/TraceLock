@@ -37,4 +37,22 @@ class DetectionRuleTest {
         assertEquals("TL-AUTH-002", findings.get(0).ruleId());
         assertTrue(findings.get(0).explanation().contains("3 failed login"));
     }
+
+    @Test void earliestQualifyingWindowKeepsBoundaryAndAllEvidence() {
+        var events = List.of(event("stale", 0, "a", "host", false), event("end", 21, "c", "host", false),
+                event("first", 11, "b", "host", false), event("second", 11, "b", "host", false),
+                event("third", 20, "a", "host", false));
+        var result = new PasswordSprayRule(3, Duration.ofMinutes(10)).evaluate(events);
+        assertEquals(1, result.size());
+        assertEquals(List.of("first", "second", "third", "end"), result.get(0).evidenceEventIds());
+    }
+
+    @Test void expiredFailuresAndDifferentAccountsDoNotCountTowardSuccess() {
+        var events = List.of(event("expired", 0, "a", "host", false), event("other", 6, "b", "host", false),
+                event("boundary", 5, "a", "host", false), event("recent", 19, "a", "host", false),
+                event("success", 20, "a", "host", true));
+        assertTrue(new FailureThenSuccessRule(3, Duration.ofMinutes(15)).evaluate(events).isEmpty());
+        var result = new FailureThenSuccessRule(2, Duration.ofMinutes(15)).evaluate(events);
+        assertEquals(List.of("boundary", "recent", "success"), result.get(0).evidenceEventIds());
+    }
 }

@@ -30,21 +30,26 @@ public final class PasswordSprayRule implements DetectionRule {
         List<Finding> findings = new ArrayList<>();
         for (var entry : byIp.entrySet()) {
             List<SecurityEvent> ipEvents = entry.getValue();
-            for (SecurityEvent first : ipEvents) {
-                Instant from = first.timestamp(), to = from.plus(window);
-                List<SecurityEvent> slice = ipEvents.stream()
-                        .filter(e -> !e.timestamp().isBefore(from) && !e.timestamp().isAfter(to)).toList();
-                Set<String> users = slice.stream().map(SecurityEvent::username).collect(Collectors.toCollection(TreeSet::new));
+            Map<String, Integer> users = new TreeMap<>();
+            int end = 0;
+            for (int start = 0; start < ipEvents.size(); start++) {
+                SecurityEvent first = ipEvents.get(start);
+                Instant from = first.timestamp();
+                while (end < ipEvents.size() && Duration.between(from, ipEvents.get(end).timestamp()).compareTo(window) <= 0) {
+                    users.merge(ipEvents.get(end++).username(), 1, Integer::sum);
+                }
                 if (users.size() >= minimumDistinctUsers) {
+                    List<SecurityEvent> slice = ipEvents.subList(start, end);
                     findings.add(new Finding(id(), Finding.Severity.HIGH, "Possible password-spray pattern",
                             "One source IP recorded failed logins against " + users.size()
                                     + " distinct accounts within " + window.toMinutes()
-                                    + " minutes (" + String.join(", ", users)
+                                    + " minutes (" + String.join(", ", users.keySet())
                                     + "). Validate against expected NAT/VPN traffic.",
                             "multiple", entry.getKey(), from, slice.get(slice.size()-1).timestamp(),
                             slice.stream().map(SecurityEvent::eventId).distinct().toList()));
                     break;
                 }
+                users.compute(first.username(), (name, count) -> count == 1 ? null : count - 1);
             }
         }
         return List.copyOf(findings);

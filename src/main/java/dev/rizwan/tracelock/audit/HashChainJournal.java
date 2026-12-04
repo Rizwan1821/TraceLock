@@ -8,11 +8,10 @@ import java.util.HexFormat;
 import java.util.List;
 
 /**
- * In-memory hash-chain demonstration. It is not durable storage or a digital
- * signature; production use needs persistence and external anchoring/signing.
+ * Builds the ordered investigation chain. JournalFile handles durable export and verification.
  */
 public final class HashChainJournal {
-    private static final String GENESIS = "0".repeat(64);
+    static final String GENESIS = "0".repeat(64);
     private final List<Entry> entries = new ArrayList<>();
 
     public synchronized Entry append(String payload) {
@@ -20,7 +19,7 @@ public final class HashChainJournal {
         String previous = entries.isEmpty() ? GENESIS : entries.get(entries.size()-1).hash();
         int sequence = entries.size()+1;
         Entry entry = new Entry(sequence, previous, payload,
-                sha256(sequence + "\n" + previous + "\n" + payload));
+                entryHash(sequence, previous, payload));
         entries.add(entry);
         return entry;
     }
@@ -31,7 +30,7 @@ public final class HashChainJournal {
         int sequence = 1;
         for (Entry entry : entries) {
             if (entry.sequence() != sequence || !entry.previousHash().equals(previous)) return false;
-            if (!entry.hash().equals(sha256(entry.sequence() + "\n" + entry.previousHash() + "\n" + entry.payload()))) return false;
+            if (!entry.hash().equals(entryHash(entry.sequence(), entry.previousHash(), entry.payload()))) return false;
             previous = entry.hash(); sequence++;
         }
         return true;
@@ -40,7 +39,8 @@ public final class HashChainJournal {
         Entry old = entries.get(index);
         entries.set(index, new Entry(old.sequence(), old.previousHash(), replacement, old.hash()));
     }
-    private static String sha256(String text) {
+    static String entryHash(int sequence, String previous, String payload) {
+        String text = sequence + "\n" + previous + "\n" + payload;
         try {
             return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(text.getBytes(StandardCharsets.UTF_8)));
         } catch (NoSuchAlgorithmException impossible) {

@@ -4,7 +4,6 @@ import dev.rizwan.tracelock.model.Finding;
 import dev.rizwan.tracelock.model.SecurityEvent;
 import dev.rizwan.tracelock.model.SecurityEvent.EventType;
 import java.time.Duration;
-import java.time.Instant;
 import java.util.*;
 
 public final class FailureThenSuccessRule implements DetectionRule {
@@ -25,13 +24,15 @@ public final class FailureThenSuccessRule implements DetectionRule {
         List<Finding> findings = new ArrayList<>();
         byUser.forEach((user, timeline) -> {
             timeline.sort(Comparator.comparing(SecurityEvent::timestamp));
-            for (int i = 0; i < timeline.size(); i++) {
-                SecurityEvent success = timeline.get(i);
-                if (!success.success()) continue;
-                Instant lower = success.timestamp().minus(window);
-                List<SecurityEvent> failures = timeline.subList(0, i).stream()
-                        .filter(e -> !e.success() && !e.timestamp().isBefore(lower)
-                                && !e.timestamp().isAfter(success.timestamp())).toList();
+            Deque<SecurityEvent> failures = new ArrayDeque<>();
+            for (SecurityEvent success : timeline) {
+                while (!failures.isEmpty() && Duration.between(failures.getFirst().timestamp(), success.timestamp()).compareTo(window) > 0) {
+                    failures.removeFirst();
+                }
+                if (!success.success()) {
+                    failures.addLast(success);
+                    continue;
+                }
                 if (failures.size() >= minimumFailures) {
                     List<String> ids = new ArrayList<>(failures.stream().map(SecurityEvent::eventId).toList());
                     ids.add(success.eventId());
@@ -39,7 +40,7 @@ public final class FailureThenSuccessRule implements DetectionRule {
                             "Repeated failures followed by a successful login",
                             user + " had " + failures.size() + " failed login(s) followed by a success within "
                                     + window.toMinutes() + " minutes. Validate the session and MFA context.",
-                            user, success.sourceIp(), failures.get(0).timestamp(), success.timestamp(), ids));
+                            user, success.sourceIp(), failures.getFirst().timestamp(), success.timestamp(), ids));
                     break;
                 }
             }

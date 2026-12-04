@@ -20,4 +20,28 @@ class CsvEventReaderTest {
         Path file = dir.resolve("events.csv"); Files.writeString(file, "a,b,c\n1,2,3\n");
         assertThrows(IllegalArgumentException.class, () -> CsvEventReader.read(file));
     }
+
+    @Test void visitorHandlesBomCrLfEscapedQuotesAndHashesOriginalBytes() throws Exception {
+        Path path = dir.resolve("quoted.csv");
+        String source = "\ufefftimestamp,event_id,username,source_ip,type,success,detail\r\n"
+                + "2026-01-01T00:00:00Z,e1,alice,192.0.2.1,login,true,\"note, \"\"quoted\"\"\"\r";
+        Files.writeString(path, source);
+        var rows = new java.util.ArrayList<dev.rizwan.tracelock.model.SecurityEvent>();
+        String digest = CsvEventReader.read(path, rows::add);
+        assertEquals("note, \"quoted\"", rows.get(0).detail());
+        byte[] expected = java.security.MessageDigest.getInstance("SHA-256").digest(Files.readAllBytes(path));
+        assertEquals(java.util.HexFormat.of().formatHex(expected), digest);
+    }
+
+    @Test void rejectsOversizeAndMalformedQuotedRows() throws Exception {
+        Path path = dir.resolve("bad.csv");
+        String header = "timestamp,event_id,username,source_ip,type,success,detail\n";
+        Files.writeString(path, header + "x".repeat(65537));
+        assertThrows(java.io.IOException.class, () -> CsvEventReader.read(path));
+        for (String line : new String[]{"wrong", "a,b,c,d,e,f,\"open", "a,b,c,d,e,f,\"closed\"tail"}) {
+            Files.writeString(path, header + line);
+            assertTrue(assertThrows(IllegalArgumentException.class, () -> CsvEventReader.read(path))
+                    .getMessage().contains("line 2"));
+        }
+    }
 }

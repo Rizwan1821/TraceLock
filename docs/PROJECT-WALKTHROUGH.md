@@ -31,4 +31,4 @@ A local CSV export is parsed into `SecurityEvent` records. Multiple `DetectionRu
 - Are detections presented as leads rather than proof of compromise?
 
 ## Next step
-A production-style extension should add a maintained CSV parser, JSON output, persistent storage, explicit case IDs, externally anchored journal heads, a threat model, and controls for retention and access.
+A production-style extension should add a maintained CSV parser, JSON output, explicit case IDs, managed external anchoring, a threat model, and controls for retention and access.
