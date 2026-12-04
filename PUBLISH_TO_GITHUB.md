@@ -31,5 +31,5 @@ java -version
 mvn -version
 mvn clean verify
 mvn package
-java -jar target/tracelock-1.0.0.jar data/sample-events.csv
+java -jar target/tracelock-1.1.0.jar data/sample-events.csv
 ```

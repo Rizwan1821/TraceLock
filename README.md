@@ -10,7 +10,7 @@ Use Java 17 or newer and Maven.
 
 ```sh
 mvn package
-java -jar target/tracelock-1.0.0.jar data/sample-events.csv
+java -jar target/tracelock-1.1.0.jar data/sample-events.csv
 ```
 
 The fixture contains 10 events and produces two findings:
@@ -25,9 +25,9 @@ The reader hashes the source bytes during parsing and delivers typed events one 
 ## Preserve and verify a case journal
 
 ```sh
-java -jar target/tracelock-1.0.0.jar data/sample-events.csv --journal case.tlj
-java -jar target/tracelock-1.0.0.jar verify-journal case.tlj
-java -jar target/tracelock-1.0.0.jar verify-journal case.tlj --expect-head YOUR_RECORDED_SHA256
+java -jar target/tracelock-1.1.0.jar data/sample-events.csv --journal case.tlj
+java -jar target/tracelock-1.1.0.jar verify-journal case.tlj
+java -jar target/tracelock-1.1.0.jar verify-journal case.tlj --expect-head YOUR_RECORDED_SHA256
 ```
 
 Save the printed head separately in trusted case records. The standalone verifier recomputes every link. Supplying a trusted head also detects substitution with another internally consistent file. The first entry includes the exact input file's SHA-256. The export uses a verified temporary file and requires a fresh destination on a filesystem supporting hard links. It records identifiers in plaintext. Use an operator-private folder with a retention policy. An unanchored file can be replaced and rehashed by anyone who can write it.
@@ -44,6 +44,6 @@ Use ISO-8601 timestamps and `true` or `false` in `success`. The example file sho
 
 Run `mvn test` for parser, detection, journal and terminal output regressions. Findings are heuristic. No remote sign-in, blocking or external evidence retention is performed.
 
-For a reproducible synthetic investigation, run `python3 scripts/benchmark.py target/tracelock-1.0.0.jar` after packaging. Read [the source walkthrough](LEARNING.md) for debugging and exercises.
+For a reproducible synthetic investigation, run `python3 scripts/benchmark.py target/tracelock-1.1.0.jar` after packaging. Read [the source walkthrough](LEARNING.md) for debugging and exercises.
 
 MIT. See [LICENSE](LICENSE). Maintainer [Rizwan Abdul](https://github.com/Rizwan1821).

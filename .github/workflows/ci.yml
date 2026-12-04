@@ -3,6 +3,8 @@ on:
   push:
   pull_request:
   workflow_dispatch:
+permissions:
+  contents: read
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -15,3 +17,5 @@ jobs:
           cache: maven
       - name: Test and package
         run: mvn --batch-mode --no-transfer-progress verify
+      - name: Exercise the packaged journal and verifier with synthetic input
+        run: python3 scripts/benchmark.py target/tracelock-1.1.0.jar --events 10000
