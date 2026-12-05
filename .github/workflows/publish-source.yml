@@ -1,0 +1,39 @@
+name: Publish v1.1.0
+on:
+  push:
+    branches: ['release/v1.1.0']
+permissions: {}
+jobs:
+  release:
+    if: github.repository == 'Rizwan1821/TraceLock'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Verify source revision and publish source release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          REVISION: 15ae723a6ad0836ae498d5b9380dafa9577150c2
+          TAG: v1.1.0
+          TITLE: "TraceLock 1.1.0"
+          NOTES: |
+            Java 17 local investigation CLI. Adds OpenSSH journald and Windows Security projections, normalized JSON Lines, configurable authentication windows, JSON evidence timelines and independent verification of persistent journals. CSV remains the default. The CLI now rejects ambiguous duplicate IDs.
+            
+            Build with mvn verify. CI passed on Ubuntu and Windows with 22 JUnit tests, an 80% JaCoCo line and branch threshold and a 10,000-event synthetic investigation. Host export adapters were exercised with synthetic records. Protect plaintext journals and record their heads in separate trusted storage. Sorting retains events in memory.
+        shell: bash
+        run: |
+          set -euo pipefail
+          ref_sha() {
+            gh api "repos/$GH_REPO/git/ref/$1" --jq .object.sha
+          }
+          test "$(ref_sha heads/main)" = "$REVISION"
+          if ! ref_sha "tags/$TAG" >/dev/null 2>&1; then
+            gh api --method POST "repos/$GH_REPO/git/refs" -f ref="refs/tags/$TAG" -f sha="$REVISION" --silent
+          fi
+          test "$(ref_sha "tags/$TAG")" = "$REVISION"
+          if ! gh release view "$TAG" >/dev/null 2>&1; then
+            gh release create "$TAG" --verify-tag --target "$REVISION" --latest --title "$TITLE" --notes "$NOTES"
+          fi
+          gh release view "$TAG" --json url,tagName,isDraft
