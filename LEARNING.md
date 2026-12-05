@@ -4,7 +4,7 @@ Use the README's ten-event synthetic file. Before running it, identify the event
 
 | Read in order | What to trace |
 | --- | --- |
-| `io/CsvEventReader.java` under `src/main/java/dev/rizwan/tracelock` | The visitor receives each parsed row. The digest covers original bytes, including quoting and line endings. Change a line ending and compare source digests. |
+| `io/EventInput.java` under `src/main/java/dev/rizwan/tracelock` | The shared reader hashes original bytes. Follow a row into `CsvEventReader` or `JsonEvents`. Change a line ending and compare source digests. |
 | `model/SecurityEvent.java` | The constructor checks required fields and converts events into a fixed model shared by both rules. |
 | `detect/PasswordSprayRule.java` | Two indexes bound the current time window. A count per account allows the oldest observation to leave while retaining other occurrences of the same account. |
 | `detect/FailureThenSuccessRule.java` | An ordered deque retains recent failures per account. A success checks the deque against the configured threshold. |
@@ -16,4 +16,6 @@ Use the README's ten-event synthetic file. Before running it, identify the event
 
 **Interview questions.** Why hash the input during parsing? It binds the recorded digest to the exact bytes consumed. Why can an unkeyed chain be rewritten? Anyone with the file can recompute digests, so an independently protected head establishes what was previously recorded. Why preserve the whole earliest qualifying window? It keeps earlier evidence-selection behavior and lets an analyst review every matching event.
 
-**Independent extension.** Implement a file adapter for a single documented Windows or Linux export. Normalize to `SecurityEvent`, preserve source provenance and run the existing rules without changing them. Include benign, malformed and duplicate observations in the adapter tests.
+**Replay exercise.** Run the sample with `--json`, then add `--spray-users 5`. Follow `Policy.rules()` and `Report.create()`. The source digest stays constant. The journal head changes because the policy is recorded. The timeline sorts only events referenced by surviving findings. Look in `ExportTest` for Windows domain and SSH timestamp boundary cases.
+
+**Independent extension.** Add counts by exclusion reason for host logs. Preserve privacy by aggregating unknown message types without storing their text. Explain how you would distinguish an empty log from a format the adapter failed to recognize.

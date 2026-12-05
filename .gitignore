@@ -4,6 +4,8 @@ target/
 *.iml
 .DS_Store
 *.log
+*.tlj
+*.jsonl
 .env
 
 bin/

@@ -7,7 +7,10 @@ permissions:
   contents: read
 jobs:
   test:
-    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
@@ -18,4 +21,13 @@ jobs:
       - name: Test and package
         run: mvn --batch-mode --no-transfer-progress verify
       - name: Exercise the packaged journal and verifier with synthetic input
-        run: python3 scripts/benchmark.py target/tracelock-1.1.0.jar --events 10000
+        run: python scripts/benchmark.py target/tracelock-1.1.0.jar --events 10000
+      - name: Check advisories for the bundled JSON library
+        if: runner.os == 'Linux'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version=$(python -c "import xml.etree.ElementTree as e; print(e.parse('pom.xml').find('.//{*}dependency[{*}artifactId=\"gson\"]/{*}version').text)")
+          hits=$(gh api --method GET /advisories -f ecosystem=maven -f "affects=com.google.code.gson:gson@$version" --jq '.[].ghsa_id')
+          if [ -n "$hits" ]; then echo "$hits"; exit 1; fi
