@@ -19,3 +19,22 @@ Use the README's ten-event synthetic file. Before running it, identify the event
 **Replay exercise.** Run the sample with `--json`, then add `--spray-users 5`. Follow `Policy.rules()` and `Report.create()`. The source digest stays constant. The journal head changes because the policy is recorded. The timeline sorts only events referenced by surviving findings. Look in `ExportTest` for Windows domain and SSH timestamp boundary cases.
 
 **Independent extension.** Add counts by exclusion reason for host logs. Preserve privacy by aggregating unknown message types without storing their text. Explain how you would distinguish an empty log from a format the adapter failed to recognize.
+
+## Synthetic CSV benchmark
+
+Measured 10 December 2026 at source revision `e781e2ac5954dc38e655d4c83dda7fac543d2269` on Debian 13 x86-64, AMD EPYC 9V74, OpenJDK 21.0.13.1 with default JVM settings. Maven 3.9.11 compiled for Java 17. Each row is one fresh JVM run, including startup, analysis and journal publication. Fixture generation and the separate verification JVM are outside the measurement.
+
+| Events | CSV bytes | Elapsed seconds | Peak JVM RSS (KiB) |
+| ---: | ---: | ---: | ---: |
+| 10,000 | 958,690 | 0.373 | 79,556 |
+| 100,000 | 9,688,050 | 0.896 | 205,084 |
+| 1,000,000 | 97,881,740 | 3.870 | 1,026,192 |
+
+All three runs returned both expected rule IDs and verified the saved journal against the head printed by the investigation. At one million rows the process used about 1 GiB. A dataset with many distinct accounts, longer identifiers or larger findings can behave differently.
+
+```sh
+mvn clean verify
+for events in 10000 100000 1000000; do
+    python3 scripts/benchmark.py target/tracelock-1.1.0.jar --events "$events"
+done
+```
