@@ -47,6 +47,21 @@ class DetectionRuleTest {
         assertEquals(List.of("first", "second", "third", "end"), result.get(0).evidenceEventIds());
     }
 
+    @Test void sameTimestampIsNotEvidenceThatFailurePrecededSuccess() {
+        var rule = new FailureThenSuccessRule(2, Duration.ofMinutes(15));
+        var earlier = event("earlier", 0, "alice", "host", false);
+        var tied = event("tied", 1, "alice", "host", false);
+        var login = event("login", 1, "alice", "host", true);
+        var later = event("later", 2, "alice", "host", true);
+
+        for (var input : List.of(List.of(earlier, tied, login), List.of(login, earlier, tied))) {
+            assertTrue(rule.evaluate(input).isEmpty());
+        }
+        var findings = rule.evaluate(List.of(later, tied, login, earlier));
+        assertEquals(1, findings.size());
+        assertEquals(List.of("earlier", "tied", "later"), findings.get(0).evidenceEventIds());
+    }
+
     @Test void expiredFailuresAndDifferentAccountsDoNotCountTowardSuccess() {
         var events = List.of(event("expired", 0, "a", "host", false), event("other", 6, "b", "host", false),
                 event("boundary", 5, "a", "host", false), event("recent", 19, "a", "host", false),

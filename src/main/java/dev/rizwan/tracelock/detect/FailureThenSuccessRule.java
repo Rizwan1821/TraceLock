@@ -23,7 +23,10 @@ public final class FailureThenSuccessRule implements DetectionRule {
                 .forEach(e -> byUser.computeIfAbsent(e.username(), ignored -> new ArrayList<>()).add(e));
         List<Finding> findings = new ArrayList<>();
         byUser.forEach((user, timeline) -> {
-            timeline.sort(Comparator.comparing(SecurityEvent::timestamp));
+            // A timestamp tie cannot establish that a failure preceded a login.
+            timeline.sort(Comparator.comparing(SecurityEvent::timestamp)
+                    .thenComparing(SecurityEvent::success, Comparator.reverseOrder())
+                    .thenComparing(SecurityEvent::eventId));
             Deque<SecurityEvent> failures = new ArrayDeque<>();
             for (SecurityEvent success : timeline) {
                 while (!failures.isEmpty() && Duration.between(failures.getFirst().timestamp(), success.timestamp()).compareTo(window) > 0) {

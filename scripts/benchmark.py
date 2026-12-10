@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 import re
 import subprocess
+import sys
 import tempfile
 import time
 
@@ -30,11 +31,19 @@ with tempfile.TemporaryDirectory() as tmp:
     tick = time.perf_counter()
     report = subprocess.check_output([*java, str(path), "--journal", str(journal)], text=True)
     elapsed = time.perf_counter() - tick
+    # The investigation JVM is the only child launched before this measurement.
+    peak_rss_kib = None
+    if sys.platform.startswith("linux"):
+        import resource
+        peak_rss_kib = resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss
     head = re.search(r"head=([0-9a-f]{64})", report)
     if not head or f"Events loaded : {args.events}\n" not in report or "Findings      : 2\n" not in report:
         raise RuntimeError("Synthetic investigation count mismatch")
+    rule_ids = re.findall(r"^   Rule      : (.+)$", report, re.MULTILINE)
+    if sorted(rule_ids) != ["TL-AUTH-001", "TL-AUTH-002"]:
+        raise RuntimeError("Unexpected detection rules in synthetic investigation")
     subprocess.run([*java, "verify-journal", str(journal), "--expect-head", head[1]],
                    check=True, stdout=subprocess.DEVNULL)
     print(json.dumps(dict(events=args.events, input_bytes=path.stat().st_size, findings=2,
                           seconds=round(elapsed, 3), events_per_second=round(args.events / elapsed),
-                          anchored_journal_verified=True)))
+                          rule_ids=rule_ids, peak_rss_kib=peak_rss_kib, anchored_journal_verified=True)))

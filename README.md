@@ -18,7 +18,7 @@ The fixture contains 10 events and produces two findings:
 | Rule | Evidence to review |
 | --- | --- |
 | TL-AUTH-001 | Failed attempts from one source against four accounts within 10 minutes. Check whether a shared NAT or VPN explains the common source. |
-| TL-AUTH-002 | Three failures before a successful sign-in on one account within 15 minutes. Check the session and MFA context. |
+| TL-AUTH-002 | Three failures at strictly earlier timestamps on one account within 15 minutes of a successful sign-in. Check the session and MFA context. |
 
 The reader hashes the source bytes during parsing and delivers typed events one row at a time. The CLI retains those events so it can sort out-of-order exports. Both rules advance a time window and emit the evidence IDs for the first qualifying pattern per group.
 
@@ -88,6 +88,6 @@ java -jar target/tracelock-1.1.0.jar data/sample-events.csv --spray-users 4 --sp
 
 The example uses the defaults. Durations and failure counts must be positive integers. Spraying requires at least two accounts. JSON version 1 includes the active policy, source digest, skipped count, findings, chronological timeline of cited events and journal head. Raw detail is omitted. The journal binds the policy and findings to the source. Verify a separate JSON report by replaying the same file and settings and comparing its contents. Protect report files and recordings of the trusted head. Shell redirection can overwrite an existing report.
 
-For a reproducible synthetic investigation, run `python3 scripts/benchmark.py target/tracelock-1.1.0.jar` after packaging. Read [the source walkthrough](LEARNING.md) for debugging and exercises.
+For a reproducible synthetic investigation, run `python3 scripts/benchmark.py target/tracelock-1.1.0.jar` after packaging. Set `--events` to 10000, 100000 or 1000000. The script verifies both expected rule IDs and the journal head. It reports investigation wall time and, on Linux, peak JVM resident memory in KiB. Fixture generation and independent verification are outside the timed interval. The reader streams rows, but detection currently retains the dataset in memory. Read [the source walkthrough](LEARNING.md) for debugging and exercises.
 
 TraceLock is MIT licensed. The packaged JAR includes Google's Gson JSON library under Apache 2.0. [Project licence](LICENSE) · [Gson licence](src/main/resources/META-INF/LICENSE-gson.txt)
