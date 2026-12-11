@@ -79,7 +79,8 @@ class ExportTest {
         var defaults = json(output("jsonl", EVENT));
         var changed = json(output("jsonl", EVENT, "--failures", "4"));
         assertNotEquals(defaults.get("journalHead"), changed.get("journalHead"));
-        String rows = EVENT + EVENT.replace("one", "two").replace("false", "true");
+        String rows = EVENT + EVENT.replace("one", "two").replace("false", "true")
+                .replace("00:00:00Z", "00:00:01Z");
         String raw = output("jsonl", rows, "--failures", "1");
         assertFalse(raw.contains("PRIVATE"));
         assertFalse(raw.contains("\u202e"));
