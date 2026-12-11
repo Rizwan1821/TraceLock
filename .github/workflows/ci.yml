@@ -22,6 +22,10 @@ jobs:
         run: mvn --batch-mode --no-transfer-progress verify
       - name: Exercise the packaged journal and verifier with synthetic input
         run: python scripts/benchmark.py target/tracelock-1.1.0.jar --events 10000
+      - name: Cross-check evidence and labelled authentication cases
+        run: |
+          python scripts/test_verify_journal.py target/tracelock-1.1.0.jar
+          python scripts/evaluate_cases.py target/tracelock-1.1.0.jar
       - name: Check advisories for the bundled JSON library
         if: runner.os == 'Linux'
         env:

@@ -34,6 +34,14 @@ java -jar target/tracelock-1.1.0.jar verify-journal case.tlj --expect-head YOUR_
 
 Save the printed head separately in trusted case records. The standalone verifier recomputes every link. Supplying a trusted head also detects substitution with another internally consistent file. The first entry includes the exact input file's SHA-256. The export uses a verified temporary file and requires a fresh destination on a filesystem supporting hard links. It records identifiers in plaintext. Use an operator-private folder with a retention policy. An unanchored file can be replaced and rehashed by anyone who can write it.
 
+For a second implementation using only Python's standard library, pass the separately stored head and the original export:
+
+```sh
+python3 scripts/verify_journal.py case.tlj --expect-head YOUR_RECORDED_SHA256 --source data/sample-events.csv
+```
+
+This reader checks TLJ1 framing, sequence, UTF-8 payloads, every digest and the final head. With `--source` it streams the export and compares its exact bytes with the digest in the opening record. It does not need Java or the detection rules. Protect the trusted head separately from the case files.
+
 ## CSV and JSON Lines
 
 CSV is the default. Use UTF-8 with this header.
@@ -58,6 +66,8 @@ journalctl --since yesterday -t sshd -t sshd-session -t sshd-auth -o json > ssh.
 java -jar target/tracelock-1.1.0.jar ssh.jsonl --format journald
 ```
 
+To verify the Linux adapter without touching a host's system journal, run `python3 scripts/check_journalctl.py target/tracelock-1.1.0.jar` on a machine with `journalctl` and `systemd-journal-remote` installed. Pass `--journal-remote PATH` if the helper is installed elsewhere. On Debian 13 with systemd 257.13 this test wrote a temporary binary journal, exported it through the real `journalctl` command and verified the source hash, four normalized records, one skipped message and all four evidence IDs. The five OpenSSH messages were synthetic.
+
 On Windows with permission to read the Security log, use the following PowerShell projection in a private directory. It takes named fields from each 4624 or 4625 event. Evidence IDs refer to Security record numbers. Domain-qualified usernames remain distinct. Entries missing a usable address or account are excluded.
 
 ```powershell
@@ -80,7 +90,7 @@ Get-WinEvent -FilterHashtable $filter -Oldest -ErrorAction Stop | ForEach-Object
 java -jar target/tracelock-1.1.0.jar security.jsonl --format windows
 ```
 
-Check the skipped count against the source. The adapters support these export shapes and have synthetic regression fixtures. Direct EVTX, arbitrary syslog lines and cross-host identity resolution are outside their scope. Event IDs identify records within the file bound to the journal by its SHA-256.
+Check the skipped count against the source. The adapters support these export shapes. Windows projection coverage uses synthetic fixtures. Direct EVTX, arbitrary syslog lines and cross-host identity resolution are outside their scope. Event IDs identify records within the file bound to the journal by its SHA-256.
 
 ## Change thresholds and inspect the timeline
 
