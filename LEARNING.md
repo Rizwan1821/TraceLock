@@ -38,3 +38,15 @@ for events in 10000 100000 1000000; do
     python3 scripts/benchmark.py target/tracelock-1.1.0.jar --events "$events"
 done
 ```
+
+### Retained-input limits
+
+On 11 December 2026, the same three CSV sizes were run against the input limits and their parent revision `9107631`. Both used Debian 13 x86-64, AMD EPYC 7763, Maven 3.9.11, and OpenJDK 21.0.13.1 with default heap settings. Use the commands above to repeat each run. The original rows above used a different host.
+
+| Events | Parent seconds | With limits, seconds | Parent peak RSS, KiB | With limits, KiB |
+| ---: | ---: | ---: | ---: | ---: |
+| 10,000 | 0.729 | 0.654 | 103,384 | 104,088 |
+| 100,000 | 1.555 | 1.716 | 213,708 | 202,428 |
+| 1,000,000 | 5.633 | 5.952 | 1,057,532 | 907,516 |
+
+Each measurement used one fresh investigation JVM. Both rule IDs matched and the separate verifier accepted each journal head. Times and memory vary by machine and JVM. At one million events the process still used about 886 MiB. The limits reject an oversized case as a whole. They do not enable streaming correlation over arbitrarily large datasets.

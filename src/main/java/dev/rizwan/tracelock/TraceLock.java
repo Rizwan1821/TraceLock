@@ -24,6 +24,7 @@ public final class TraceLock {
             System.out.println("TraceLock — explainable authentication-event triage");
             System.out.println("Usage: FILE [--format csv|jsonl|journald|windows] [--journal NEW_FILE] [--json]");
             System.out.println("       [--spray-users 4] [--spray-minutes 10] [--failures 3] [--success-minutes 15]");
+            System.out.println("       [--max-events N] [--max-key-chars N]");
             System.out.println("       verify-journal FILE [--expect-head SHA256]");
             return;
         }
@@ -79,6 +80,8 @@ public final class TraceLock {
         Path destination = null;
         boolean json = false;
         int sprayUsers = 4, sprayMinutes = 10, failures = 3, successMinutes = 15;
+        int maxEvents = 1_000_000;
+        long maxKeyChars = 64L * 1024 * 1024;
         var supplied = new HashSet<String>();
         for (int i = 1; i < args.length; i++) {
             String option = args[i];
@@ -97,17 +100,16 @@ public final class TraceLock {
                 case "--spray-minutes" -> sprayMinutes = Integer.parseInt(args[i]);
                 case "--failures" -> failures = Integer.parseInt(args[i]);
                 case "--success-minutes" -> successMinutes = Integer.parseInt(args[i]);
+                case "--max-events" -> maxEvents = Integer.parseInt(args[i]);
+                case "--max-key-chars" -> maxKeyChars = Long.parseLong(args[i]);
                 default -> throw new IllegalArgumentException("Unknown option " + option);
             }
         }
         var policy = new Policy(sprayUsers, sprayMinutes, failures, successMinutes);
         List<DetectionRule> rules = policy.rules();
-        List<SecurityEvent> events = new ArrayList<>();
-        var ids = new HashSet<String>();
-        var source = EventInput.read(Path.of(args[0]), format, event -> {
-            if (!ids.add(event.eventId())) throw new IllegalArgumentException("Ambiguous duplicate event ID");
-            events.add(event);
-        });
+        var input = new InvestigationInput(maxEvents, maxKeyChars);
+        var source = EventInput.read(Path.of(args[0]), format, input::add);
+        List<SecurityEvent> events = input.events;
         List<Finding> findings = new ArrayList<>();
         for (DetectionRule rule : rules) findings.addAll(rule.evaluate(events));
         findings.sort(Comparator.comparing(Finding::severity).reversed().thenComparing(Finding::firstSeen));

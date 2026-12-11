@@ -101,6 +101,39 @@ class ExportTest {
         assertFalse(Files.exists(journal));
     }
 
+    @Test void rawDetailIsAvailableToReadersButDiscardedBeforeCorrelation() throws Exception {
+        var source = Path.of("data/sample-events.csv");
+        var event = dev.rizwan.tracelock.io.CsvEventReader.read(source).get(0);
+        assertFalse(event.detail().isEmpty());
+        var input = new InvestigationInput(1, 1024);
+        input.add(event);
+        var retained = input.events.get(0);
+        assertEquals("", retained.detail());
+        assertEquals(event.eventId(), retained.eventId());
+        assertEquals(event.timestamp(), retained.timestamp());
+        assertEquals(event.username(), retained.username());
+        assertEquals(event.sourceIp(), retained.sourceIp());
+        assertEquals(event.success(), retained.success());
+        assertEquals(event.type(), retained.type());
+    }
+
+    @Test void budgetsRejectTheWholeCaseAndLeaveSuccessfulEvidenceUnchanged() throws Exception {
+        String first = "2026-06-15T09:00:00Z,a,user,host,LOGIN,false,detail";
+        String second = "2026-06-15T09:01:00Z,b,user,host,LOGIN,true,detail";
+        String csv = "timestamp,event_id,username,source_ip,type,success,detail\n" + first + "\n" + second;
+        String expected = output("csv", csv, "--failures", "1");
+        assertEquals(expected, output("csv", csv, "--failures", "1", "--max-events", "2",
+                "--max-key-chars", "18"));
+        for (String[] limit : List.of(new String[]{"--max-events", "1"},
+                new String[]{"--max-key-chars", "17"}, new String[]{"--max-events", "0"},
+                new String[]{"--max-key-chars", "-1"})) {
+            Path journal = dir.resolve("case.tlj");
+            assertThrows(IllegalArgumentException.class, () ->
+                    output("csv", csv, limit[0], limit[1], "--journal", journal.toString()));
+            assertFalse(Files.exists(journal));
+        }
+    }
+
     @Test void rejectsInvalidRuleOptions() {
         for (String flags : List.of("--json", "--failures", "--spray-users 1", "--spray-minutes 0",
                 "--failures -1", "--success-minutes 0", "--unknown 1", "--journal --json")) {

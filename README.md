@@ -20,7 +20,9 @@ The fixture contains 10 events and produces two findings:
 | TL-AUTH-001 | Failed attempts from one source against four accounts within 10 minutes. Check whether a shared NAT or VPN explains the common source. |
 | TL-AUTH-002 | Three failures at strictly earlier timestamps on one account within 15 minutes of a successful sign-in. Check the session and MFA context. |
 
-The reader hashes the source bytes during parsing and delivers typed events one row at a time. The CLI retains those events so it can sort out-of-order exports. Both rules advance a time window and emit the evidence IDs for the first qualifying pattern per group.
+The reader hashes the source bytes during parsing and delivers typed events one row at a time. The CLI retains IDs, normalized account and source fields, event types, outcomes and timestamps for out-of-order analysis. It discards free-text detail after validating each row. The public reader API still returns detail. Both rules advance a time window and emit the evidence IDs for the first qualifying pattern per group.
+
+A CLI investigation accepts up to 1,000,000 normalized events and 67,108,864 UTF-16 code units across event IDs, usernames and source addresses by default. Set `--max-events` and `--max-key-chars` to positive limits appropriate for your machine. Exceeding either limit stops the case before report or journal publication. Actual JVM memory also includes sorting, findings and output serialization. Raising the limits requires sufficient heap. Splitting an investigation can miss correlations across the split.
 
 ## Preserve and verify a case journal
 
