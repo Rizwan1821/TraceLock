@@ -34,6 +34,14 @@ java -jar target/tracelock-1.1.0.jar verify-journal case.tlj --expect-head YOUR_
 
 Save the printed head separately in trusted case records. The standalone verifier recomputes every link. Supplying a trusted head also detects substitution with another internally consistent file. The first entry includes the exact input file's SHA-256. The export uses a verified temporary file and requires a fresh destination on a filesystem supporting hard links. It records identifiers in plaintext. Use an operator-private folder with a retention policy. An unanchored file can be replaced and rehashed by anyone who can write it.
 
+For a second implementation using only Python's standard library, pass the separately stored head and the original export:
+
+```sh
+python3 scripts/verify_journal.py case.tlj --expect-head YOUR_RECORDED_SHA256 --source data/sample-events.csv
+```
+
+This reader checks TLJ1 framing, sequence, UTF-8 payloads, every digest and the final head. With `--source` it streams the export and compares its exact bytes with the digest in the opening record. It does not need Java or the detection rules. Protect the trusted head separately from the case files.
+
 ## CSV and JSON Lines
 
 CSV is the default. Use UTF-8 with this header.

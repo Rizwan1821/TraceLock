@@ -1,0 +1,86 @@
+[
+  {
+    "case": "shared-office-reset",
+    "context": "Scheduled reset at a shared office gateway.",
+    "incident": false,
+    "expected_rules": ["TL-AUTH-001"],
+    "events": [[0, "a", 10, false], [20, "b", 10, false], [45, "c", 10, false], [60, "d", 10, false]]
+  },
+  {
+    "case": "helpdesk-recovery",
+    "context": "A verified helpdesk caller mistyped a temporary password before signing in.",
+    "incident": false,
+    "expected_rules": ["TL-AUTH-002"],
+    "events": [[0, "a", 10, false], [60, "a", 10, false], [120, "a", 10, false], [180, "a", 10, true]]
+  },
+  {
+    "case": "routine-logins",
+    "context": "Routine successful sign-ins.",
+    "incident": false,
+    "expected_rules": [],
+    "events": [[0, "a", 10, true], [10, "b", 10, true], [20, "c", 10, true]]
+  },
+  {
+    "case": "clock-tie",
+    "context": "A coarse clock reports the last failure and the success in the same second.",
+    "incident": false,
+    "expected_rules": [],
+    "events": [[0, "a", 10, false], [5, "a", 10, false], [10, "a", 10, false], [10, "a", 10, true]]
+  },
+  {
+    "case": "expired-client",
+    "context": "A retired client repeats one account failure, without a later login.",
+    "incident": false,
+    "expected_rules": [],
+    "events": [[0, "a", 10, false], [5, "a", 10, false], [10, "a", 10, false], [15, "a", 10, false], [20, "a", 10, false]]
+  },
+  {
+    "case": "two-branches",
+    "context": "Two offices report unrelated failures from separate addresses.",
+    "incident": false,
+    "expected_rules": [],
+    "events": [[0, "a", 10, false], [2, "b", 10, false], [3, "c", 11, false], [4, "d", 11, false]]
+  },
+  {
+    "case": "confirmed-shared-source",
+    "context": "Analysts confirmed unauthorized access attempts across four accounts.",
+    "incident": true,
+    "expected_rules": ["TL-AUTH-001"],
+    "events": [[0, "a", 10, false], [80, "b", 10, false], [200, "c", 10, false], [600, "d", 10, false]]
+  },
+  {
+    "case": "confirmed-account",
+    "context": "Case review confirmed unauthorized access to the affected account. Rows arrived out of order.",
+    "incident": true,
+    "expected_rules": ["TL-AUTH-002"],
+    "events": [[900, "a", 10, true], [0, "a", 10, false], [200, "a", 10, false], [800, "a", 10, false]]
+  },
+  {
+    "case": "confirmed-both",
+    "context": "One incident involved several affected accounts and a successful sign-in.",
+    "incident": true,
+    "expected_rules": ["TL-AUTH-001", "TL-AUTH-002"],
+    "events": [[0, "a", 10, false], [5, "b", 10, false], [10, "c", 10, false], [15, "d", 10, false], [20, "a", 10, false], [25, "a", 10, false], [30, "a", 10, true]]
+  },
+  {
+    "case": "external-confirmation",
+    "context": "The account owner confirmed an unauthorized successful sign-in. The export has one record.",
+    "incident": true,
+    "expected_rules": [],
+    "events": [[0, "a", 10, true]]
+  },
+  {
+    "case": "normal-late-login",
+    "context": "An expected login occurred more than fifteen minutes after the last recorded failure.",
+    "incident": false,
+    "expected_rules": [],
+    "events": [[0, "a", 10, false], [1, "a", 10, false], [2, "a", 10, false], [903, "a", 10, true]]
+  },
+  {
+    "case": "ordinary-fourth-outside",
+    "context": "Four user mistakes at the same office spanned more than ten minutes.",
+    "incident": false,
+    "expected_rules": [],
+    "events": [[0, "a", 10, false], [100, "b", 10, false], [200, "c", 10, false], [601, "d", 10, false]]
+  }
+]

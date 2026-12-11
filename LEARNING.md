@@ -50,3 +50,9 @@ On 11 December 2026, the same three CSV sizes were run against the input limits 
 | 1,000,000 | 5.633 | 5.952 | 1,057,532 | 907,516 |
 
 Each measurement used one fresh investigation JVM. Both rule IDs matched and the separate verifier accepted each journal head. Times and memory vary by machine and JVM. At one million events the process still used about 886 MiB. The limits reject an oversized case as a whole. They do not enable streaming correlation over arbitrarily large datasets.
+
+### Measure false alerts on labelled cases
+
+Run `python3 scripts/evaluate_cases.py target/tracelock-1.1.0.jar`. The 12 synthetic investigations in `data/evaluation/auth-cases.json` include an incident label based on the written scenario and a separate list of rule matches expected from the log. Each event lists seconds since 2026-01-01 00:00 UTC, account, last octet of a documentation address and success. Context and labels stay outside the CLI input.
+
+Treating any finding as a positive case gave 3 true positives, 2 false positives, 6 true negatives and 1 false negative. Precision was 3/5 and recall was 3/4. A legitimate helpdesk recovery and an office password reset both triggered rules. One confirmed unauthorized sign-in had no preceding failure pattern. These hand-authored examples exercise known boundaries; they cannot estimate production accuracy.
