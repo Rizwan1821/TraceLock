@@ -66,6 +66,8 @@ journalctl --since yesterday -t sshd -t sshd-session -t sshd-auth -o json > ssh.
 java -jar target/tracelock-1.1.0.jar ssh.jsonl --format journald
 ```
 
+To verify the Linux adapter without touching a host's system journal, run `python3 scripts/check_journalctl.py target/tracelock-1.1.0.jar` on a machine with `journalctl` and `systemd-journal-remote` installed. Pass `--journal-remote PATH` if the helper is installed elsewhere. On Debian 13 with systemd 257.13 this test wrote a temporary binary journal, exported it through the real `journalctl` command and verified the source hash, four normalized records, one skipped message and all four evidence IDs. The five OpenSSH messages were synthetic.
+
 On Windows with permission to read the Security log, use the following PowerShell projection in a private directory. It takes named fields from each 4624 or 4625 event. Evidence IDs refer to Security record numbers. Domain-qualified usernames remain distinct. Entries missing a usable address or account are excluded.
 
 ```powershell
@@ -88,7 +90,7 @@ Get-WinEvent -FilterHashtable $filter -Oldest -ErrorAction Stop | ForEach-Object
 java -jar target/tracelock-1.1.0.jar security.jsonl --format windows
 ```
 
-Check the skipped count against the source. The adapters support these export shapes and have synthetic regression fixtures. Direct EVTX, arbitrary syslog lines and cross-host identity resolution are outside their scope. Event IDs identify records within the file bound to the journal by its SHA-256.
+Check the skipped count against the source. The adapters support these export shapes. Windows projection coverage uses synthetic fixtures. Direct EVTX, arbitrary syslog lines and cross-host identity resolution are outside their scope. Event IDs identify records within the file bound to the journal by its SHA-256.
 
 ## Change thresholds and inspect the timeline
 
